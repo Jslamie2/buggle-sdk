@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bugle-sdk"
+version = "0.1.0"
+description = "Automatic request reporting middleware for Bugle"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Joe Georgeo Slamie" }]
+keywords = ["bugle", "wsgi", "middleware", "monitoring", "fly"]
+
+[project.urls]
+Homepage = "https://jgeeking.com/"
+
+[tool.setuptools]
+py-modules = ["bugle_sdk"]

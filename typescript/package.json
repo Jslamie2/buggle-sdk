@@ -1,0 +1,27 @@
+{
+  "name": "@bugle/express",
+  "version": "0.1.0",
+  "description": "Automatic Bugle request reporting middleware for Express",
+  "author": {
+    "name": "Joe Georgeo Slamie",
+    "url": "https://jgeeking.com/"
+  },
+  "homepage": "https://jgeeking.com/",
+  "keywords": ["bugle", "express", "middleware", "monitoring", "fly"],
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "files": ["src"],
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "express": ">=4"
+  }
+}
