@@ -94,7 +94,10 @@ class BugleMiddleware:
     The endpoint should be a route template. If identity and
     BUGLE_FINGERPRINT_SECRET are provided, the identity is HMAC-pseudonymized;
     otherwise each request gets its own request-scoped fingerprint. Raw identity
-    or device data is never included in the event.
+    or device data is never included in the event. Apps can set
+    ``bugle.traffic_type`` to ``"browser"`` for background polling or
+    ``"user"`` for user-triggered requests. Socket.IO handshake/polling paths
+    are labeled as browser traffic automatically.
     """
 
     def __init__(self, app, bugle_url=None, app_name=None, machine=None, ingestion_key=None):
@@ -150,6 +153,10 @@ class BugleMiddleware:
         return ResponseIterator()
 
     def _report(self, environ, status, started, request_id):
+        path = environ.get("PATH_INFO", "")
+        traffic_type = environ.get("bugle.traffic_type", "")
+        if traffic_type not in ("browser", "user"):
+            traffic_type = "browser" if path.rstrip("/") == "/socket.io" else ""
         identity = environ.get("bugle.identity")
         fingerprint_scope = "request"
         if identity and self.fingerprint_secret:
@@ -168,11 +175,12 @@ class BugleMiddleware:
             "app": self.app_name,
             "machine": self.machine,
             "method": environ.get("REQUEST_METHOD", ""),
-            "path": environ.get("PATH_INFO", ""),
-            "endpoint": environ.get("bugle.endpoint") or environ.get("PATH_INFO", ""),
+            "path": path,
+            "endpoint": environ.get("bugle.endpoint") or path,
             "request_id": request_id,
             "user_fingerprint": user_fingerprint,
             "fingerprint_scope": fingerprint_scope,
+            "traffic_type": traffic_type,
             "status": status,
             "duration_ms": round((time.perf_counter() - started) * 1000),
         }

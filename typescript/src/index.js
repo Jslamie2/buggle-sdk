@@ -63,9 +63,14 @@ export function bugle(options = {}) {
       const routePath = typeof req.route?.path === "string" ? req.route.path : "";
       let endpoint;
       let identity;
+      let trafficType;
       try { endpoint = options.endpoint?.(req); } catch { /* reporting must not affect the app */ }
       try { identity = options.identity?.(req); } catch { /* reporting must not affect the app */ }
+      try { trafficType = options.trafficType?.(req); } catch { /* reporting must not affect the app */ }
       endpoint ??= routePath ? `${req.baseUrl}${routePath}` : req.path;
+      if (trafficType !== "browser" && trafficType !== "user") {
+        trafficType = req.path.replace(/\/$/, "") === "/socket.io" ? "browser" : "";
+      }
       let fingerprintScope = "request";
       let userFingerprint = createHash("sha256")
         .update(`request:${appName}:${requestId}`, "utf8")
@@ -85,6 +90,7 @@ export function bugle(options = {}) {
         request_id: requestId,
         user_fingerprint: userFingerprint,
         fingerprint_scope: fingerprintScope,
+        traffic_type: trafficType,
         status: res.statusCode,
         duration_ms: Math.round(performance.now() - started),
       };

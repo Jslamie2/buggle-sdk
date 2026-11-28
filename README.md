@@ -23,6 +23,10 @@ otherwise the fingerprint is unique to that request. Raw user IDs, IP
 addresses, and user-agent strings are not collected. See the Python package
 README for Flask route-template and identity setup.
 
+Polling requests can be labeled `traffic_type: "browser"` so they are separated
+from user-triggered traffic. The Python SDK labels `/socket.io` automatically;
+for custom polling routes, set `request.environ["bugle.traffic_type"]` in Flask.
+
 Optional env: `BUGLE_URL` (overrides `DEFAULT_BUGLE_URL`, which you set before
 publishing), `BUGLE_APP` (defaults to `FLY_APP_NAME`), `BUGLE_INGESTION_KEY`
 (non-Fly testing only).

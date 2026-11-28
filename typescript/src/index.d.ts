@@ -14,6 +14,8 @@ export interface BugleOptions {
   identity?: (request: Request) => string | number | null | undefined;
   /** Override the route label. Defaults to the Express route template, then the request path. */
   endpoint?: (request: Request) => string | undefined;
+  /** Label known background/polling calls as browser or user-triggered calls as user. */
+  trafficType?: (request: Request) => "browser" | "user" | undefined;
   /** Beacon request timeout in milliseconds. Defaults to 2000. */
   timeoutMs?: number;
 }

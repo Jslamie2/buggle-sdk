@@ -57,6 +57,20 @@ SDK still sends a unique fingerprint for that request with
 anonymous user across requests. For anonymous user tracking, an app may provide
 a consented, first-party random device ID as `bugle.identity`.
 
+To keep a real-time or other background polling route out of organic request
+counts, mark it as browser traffic in the same hook. The SDK marks the standard
+`/socket.io` path as browser traffic automatically; custom routes must be
+identified by the app:
+
+```python
+if request.path.startswith(("/api/realtime/", "/api/notifications/poll")):
+    request.environ["bugle.traffic_type"] = "browser"
+```
+
+Set `request.environ["bugle.traffic_type"] = "user"` only when an endpoint
+should override the backend's browser-route fallback. The backend recognizes
+`browser` and `user`; an unset value uses its safe-method route heuristics.
+
 `request_id` identifies one request. `user_fingerprint` is always present;
 `fingerprint_scope` says whether it identifies a pseudonymous app user or only
 that request. Do not derive identity from IP address or browser/device
@@ -100,8 +114,8 @@ For direct configuration, `BugleMiddleware` also accepts `bugle_url`,
 
 For each completed request, the SDK sends the app name, machine ID, HTTP method,
 URL path, endpoint label, request ID, fingerprint and its scope, response status
-code, and duration in milliseconds to the Bugle `/api/hit` endpoint. It does
-not include request or response bodies.
+code, duration in milliseconds, and an optional `traffic_type` label to the
+Bugle `/api/hit` endpoint. It does not include request or response bodies.
 
 ## Links
 
