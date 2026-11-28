@@ -23,6 +23,45 @@ app = Flask(__name__)
 app.wsgi_app = BugleMiddleware(app.wsgi_app)
 ```
 
+### Endpoint labels and pseudonymous user fingerprints
+
+The SDK assigns every event a random `request_id` and a non-empty fingerprint.
+For Flask route templates (for example, `/users/<user_id>` instead of
+`/users/42`) and a stable pseudonymous user identifier, set request metadata in
+an `after_request` hook:
+
+```python
+from flask import g, request
+
+@app.after_request
+def attach_bugle_context(response):
+    request.environ["bugle.endpoint"] = (
+        request.url_rule.rule if request.url_rule else request.path
+    )
+
+    # Adapt this lookup to the app's authentication system.
+    user = getattr(g, "current_user", None)
+    user_id = getattr(user, "id", None)
+    if user_id is not None:
+        request.environ["bugle.identity"] = str(user_id)
+    return response
+```
+
+Set `BUGLE_FINGERPRINT_SECRET` to a long, random secret shared by the app's
+instances. The SDK combines that secret with the app name and the identity
+provided by the app, then sends only an HMAC-SHA256 `user_fingerprint` with
+`fingerprint_scope: "user"`; it does not send the raw user ID, IP address, or
+user-agent. If the app does not supply an identity or the secret is absent, the
+SDK still sends a unique fingerprint for that request with
+`fingerprint_scope: "request"`. That fallback does not identify the same
+anonymous user across requests. For anonymous user tracking, an app may provide
+a consented, first-party random device ID as `bugle.identity`.
+
+`request_id` identifies one request. `user_fingerprint` is always present;
+`fingerprint_scope` says whether it identifies a pseudonymous app user or only
+that request. Do not derive identity from IP address or browser/device
+characteristics.
+
 For Django, wrap the WSGI application in your WSGI entry point (commonly
 `config/wsgi.py`):
 
@@ -60,11 +99,12 @@ For direct configuration, `BugleMiddleware` also accepts `bugle_url`,
 ## Reported data
 
 For each completed request, the SDK sends the app name, machine ID, HTTP method,
-URL path, response status code, and duration in milliseconds to the Bugle
-`/api/hit` endpoint. It does not include request or response bodies.
+URL path, endpoint label, request ID, fingerprint and its scope, response status
+code, and duration in milliseconds to the Bugle `/api/hit` endpoint. It does
+not include request or response bodies.
 
 ## Links
 
 - [Bugle](https://buggle.fly.dev)
-- [Source code](https://github.com/jgeeking/bugle-sdk)
+- [Source code](https://github.com/Jslamie2/buggle-sdk)
 - [Author website](https://jgeeking.com/)

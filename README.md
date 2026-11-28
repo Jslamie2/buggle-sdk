@@ -16,6 +16,13 @@ signed identity token and sends it as `Authorization: Bearer <token>`. Bugle
 verifies it and takes the org, app and machine from the token. Outside Fly it is
 a no-op, unless the optional `BUGLE_INGESTION_KEY` fallback is set.
 
+Each hit includes a unique `request_id`, an `endpoint` label, and a non-empty
+fingerprint with a scope. A user-scoped fingerprint is HMAC-SHA256 of an
+identity explicitly supplied by the host app and `BUGLE_FINGERPRINT_SECRET`;
+otherwise the fingerprint is unique to that request. Raw user IDs, IP
+addresses, and user-agent strings are not collected. See the Python package
+README for Flask route-template and identity setup.
+
 Optional env: `BUGLE_URL` (overrides `DEFAULT_BUGLE_URL`, which you set before
 publishing), `BUGLE_APP` (defaults to `FLY_APP_NAME`), `BUGLE_INGESTION_KEY`
 (non-Fly testing only).

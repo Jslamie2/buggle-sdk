@@ -1,4 +1,5 @@
 import http from "node:http";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 
 // Set this to your hosted Bugle URL before publishing so apps need no config.
@@ -44,6 +45,7 @@ export function bugle(options = {}) {
   const appName = options.app ?? process.env.BUGLE_APP ?? process.env.FLY_APP_NAME ?? "unknown";
   const machine = options.machine ?? process.env.FLY_MACHINE_ID ?? "";
   const ingestionKey = options.ingestionKey ?? process.env.BUGLE_INGESTION_KEY ?? "";
+  const fingerprintSecret = options.fingerprintSecret ?? process.env.BUGLE_FINGERPRINT_SECRET ?? "";
   const timeoutMs = options.timeoutMs ?? 2000;
 
   return (req, res, next) => {
@@ -53,18 +55,40 @@ export function bugle(options = {}) {
     }
 
     const started = performance.now();
+    const requestId = randomUUID();
     let sent = false;
     const report = () => {
       if (sent) return;
       sent = true;
-      const payload = JSON.stringify({
+      const routePath = typeof req.route?.path === "string" ? req.route.path : "";
+      let endpoint;
+      let identity;
+      try { endpoint = options.endpoint?.(req); } catch { /* reporting must not affect the app */ }
+      try { identity = options.identity?.(req); } catch { /* reporting must not affect the app */ }
+      endpoint ??= routePath ? `${req.baseUrl}${routePath}` : req.path;
+      let fingerprintScope = "request";
+      let userFingerprint = createHash("sha256")
+        .update(`request:${appName}:${requestId}`, "utf8")
+        .digest("hex");
+      if (identity != null && fingerprintSecret) {
+        userFingerprint = createHmac("sha256", fingerprintSecret)
+          .update(`${appName}:${identity}`, "utf8")
+          .digest("hex");
+        fingerprintScope = "user";
+      }
+      const event = {
         app: appName,
         machine,
         method: req.method,
         path: req.path,
+        endpoint,
+        request_id: requestId,
+        user_fingerprint: userFingerprint,
+        fingerprint_scope: fingerprintScope,
         status: res.statusCode,
         duration_ms: Math.round(performance.now() - started),
-      });
+      };
+      const payload = JSON.stringify(event);
       void (async () => {
         const headers = { "Content-Type": "application/json" };
         if (ingestionKey) {

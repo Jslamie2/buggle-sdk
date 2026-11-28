@@ -1,4 +1,4 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 export interface BugleOptions {
   /** Bugle server base URL, for example https://bugle.example.com. */
   url?: string;
@@ -8,6 +8,12 @@ export interface BugleOptions {
   machine?: string;
   /** Shared Bugle ingestion secret. Defaults to BUGLE_INGESTION_KEY. */
   ingestionKey?: string;
+  /** HMAC secret used to pseudonymize an app-supplied stable identity. Defaults to BUGLE_FINGERPRINT_SECRET. */
+  fingerprintSecret?: string;
+  /** Resolve the authenticated user or first-party device identifier; the raw value is never sent. */
+  identity?: (request: Request) => string | number | null | undefined;
+  /** Override the route label. Defaults to the Express route template, then the request path. */
+  endpoint?: (request: Request) => string | undefined;
   /** Beacon request timeout in milliseconds. Defaults to 2000. */
   timeoutMs?: number;
 }
